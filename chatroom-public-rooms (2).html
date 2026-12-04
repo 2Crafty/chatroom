@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chatroom</title>
+<script>try{var t=localStorage.getItem("chatroom-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#11131a;--panel:#181b24;--panel-2:#202430;--border:#2b3040;--text:#f4f6fb;--muted:#9299aa;--accent:#6d8cff;--accent-hover:#819bff;--on-accent:#fff;--danger:#ef6670;--ok:#4cc38a;--hover:#272c3a;--hover-2:#292e3b;--toast:#272c39;--shadow:rgba(0,0,0,.3);--overlay:rgba(5,7,12,.6)}
+:root[data-theme="light"]{color-scheme:light;--bg:#f1f3f9;--panel:#ffffff;--panel-2:#eef1f8;--border:#d8dde9;--text:#1a1d29;--muted:#68708a;--accent:#4a67f0;--accent-hover:#3b57db;--on-accent:#fff;--danger:#d93844;--ok:#1f9d63;--hover:#e3e8f4;--hover-2:#dfe5f2;--toast:#ffffff;--shadow:rgba(30,40,80,.16);--overlay:rgba(30,40,80,.35)}
+:root[data-theme="halloween"]{--accent:#ff7a1a;--accent-hover:#ff9340;--on-accent:#1a0d00}
+html,body{height:100%}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}
+#topbar{height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--border);position:relative;z-index:50}
+.brand{font-weight:800;letter-spacing:-.5px}
+.toolbar{display:flex;gap:8px;align-items:center}
+.tb-btn{position:relative;height:36px;min-width:36px;padding:0 9px;border:1px solid var(--border);border-radius:10px;background:var(--panel-2);color:var(--text);font-size:17px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.15s}
+.tb-btn:hover{background:var(--hover)}.tb-btn.on{border-color:var(--accent)}
+#user-label{font-size:13px;font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.popover{position:fixed;top:60px;right:12px;width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 76px);overflow-y:auto;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:0 18px 50px var(--shadow);z-index:60}
+.pop-title{font-weight:750;margin-bottom:12px}
+.pop-empty{color:var(--muted);font-size:13px;text-align:center;padding:14px 6px;line-height:1.5}
+.tabs{display:flex;gap:6px;margin-bottom:12px;background:var(--panel-2);border-radius:11px;padding:4px}
+.tab{flex:1;border:0;border-radius:8px;padding:8px;background:transparent;color:var(--muted);font-weight:700}
+.tab.active{background:var(--accent);color:var(--on-accent)}
+.hint{font-size:12px;color:var(--muted);margin:-4px 0 12px;line-height:1.4}
+.theme-opt{width:100%;display:flex;align-items:center;gap:12px;padding:10px;margin-bottom:6px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2);color:var(--text);font-weight:600;text-align:left}
+.theme-opt:hover{background:var(--hover)}.theme-opt.active{border-color:var(--accent)}
+.swatch{width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:linear-gradient(135deg,var(--s1) 50%,var(--s2) 50%)}
+.check{margin-left:auto;color:var(--accent);visibility:hidden}.theme-opt.active .check{visibility:visible}
+.notif{width:100%;display:flex;gap:10px;align-items:center;padding:9px;border:0;border-radius:10px;background:transparent;color:var(--text);text-align:left}
+.notif:hover{background:var(--panel-2)}.notif.unread{background:var(--panel-2)}
+.notif-info{min-width:0;flex:1}.notif-name{font-weight:700;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.notif-time{color:var(--muted);font-size:11px;font-weight:400;white-space:nowrap}
+.notif-text{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.unread-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex-shrink:0}
+#app{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
+.screen{flex:1 0 auto}
+#login-screen,#username-screen,#home-screen{display:flex;justify-content:center;align-items:center;padding:24px}
+.home-card{width:min(560px,100%);padding:38px;border:1px solid var(--border);border-radius:24px;background:var(--panel);box-shadow:0 20px 60px var(--shadow)}
+.logo{font-size:42px;font-weight:800;letter-spacing:-2px;text-align:center}
+.powered-by{text-align:center;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--muted);margin-top:0;margin-bottom:12px}
+.subtitle{color:var(--muted);text-align:center;margin:8px 0 30px;line-height:1.5}
+.input{width:100%;padding:14px 16px;margin-bottom:12px;border:1px solid var(--border);border-radius:12px;outline:none;background:var(--panel-2);color:var(--text);transition:.15s}
+.input:focus{border-color:var(--accent)}
+.select{width:100%;padding:13px 14px;margin-bottom:12px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2);color:var(--text)}
+.section-label{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin:16px 0 8px}
+.public-list{border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:8px 0 14px}
+.public-room{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-bottom:1px solid var(--border)}
+.public-room:last-child{border-bottom:0}.public-room-code{font-family:monospace;font-weight:800;color:var(--accent)}
+.public-room-meta{font-size:12px;color:var(--muted);margin-top:3px}.join-public-btn{border:0;border-radius:9px;background:var(--accent);color:var(--on-accent);padding:8px 12px;font-weight:700}
+.public-empty{padding:14px;color:var(--muted);font-size:13px;text-align:center}
+.primary-btn,.secondary-btn{width:100%;border:0;border-radius:12px;padding:14px;font-weight:700;transition:.15s}
+.primary-btn{background:var(--accent);color:var(--on-accent)}.primary-btn:hover{background:var(--accent-hover)}
+.secondary-btn{background:var(--panel-2);color:var(--text);border:1px solid var(--border)}.secondary-btn:hover{background:var(--hover)}
+.divider{display:flex;align-items:center;gap:12px;color:var(--muted);margin:22px 0}
+.divider:before,.divider:after{content:"";height:1px;flex:1;background:var(--border)}
+.popover .divider{margin:14px 0}
+.error{color:var(--danger);min-height:20px;text-align:center;margin-bottom:0}
+.text-btn{width:100%;border:0;background:transparent;color:var(--muted);padding:12px;margin-top:8px}.text-btn:hover{color:var(--text)}
+#chat-screen{display:flex;flex-direction:column;flex:1 1 0;min-height:0}
+.chat-header{height:72px;flex-shrink:0;padding:0 20px;border-bottom:1px solid var(--border);background:var(--panel);display:flex;align-items:center;justify-content:space-between}
+.room-title{font-size:18px;font-weight:750}#room-code{color:var(--accent);font-family:monospace;margin-left:5px}
+.member-count{color:var(--muted);font-size:13px;margin-top:2px}.header-actions{display:flex;gap:8px}
+.header-btn{border:1px solid var(--border);border-radius:9px;padding:9px 13px;background:var(--panel-2);color:var(--text)}
+.header-btn:hover{background:var(--hover-2)}.header-btn.danger{color:var(--danger)}
+.chat-layout{display:flex;flex:1;min-height:0}.members-panel{width:240px;flex-shrink:0;border-right:1px solid var(--border);background:var(--panel);padding:20px;overflow-y:auto}
+.panel-title{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:15px}
+.member{display:flex;align-items:center;gap:10px;padding:9px;border-radius:10px;margin-bottom:4px}.member:hover{background:var(--panel-2)}.member.clickable{cursor:pointer}
+.avatar{position:relative;flex-shrink:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font-weight:700}
+.avatar .dot{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--ok);border:2px solid var(--panel)}
+.avatar.has-img{background-size:cover;background-position:center;color:transparent}.avatar.sm{width:24px;height:24px;font-size:12px}.avatar.lg{width:84px;height:84px;font-size:34px}.avatar.xl{width:96px;height:96px;font-size:40px;margin:0 auto 12px}
+.member-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.owner-badge{color:var(--muted);font-size:11px}
+.chat-area{min-width:0;min-height:0;flex:1;display:flex;flex-direction:column}.messages{flex:1;min-height:0;overflow-y:auto;padding:25px}
+.message{max-width:720px;margin-bottom:18px}.message-name{font-size:13px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:7px}.message.mine .message-name{justify-content:flex-end}.name-link{cursor:pointer}.name-link:hover{text-decoration:underline}
+.message-body{display:inline-block;max-width:100%;background:var(--panel-2);border:1px solid var(--border);padding:10px 13px;border-radius:13px;line-height:1.4;word-break:break-word}
+.message.mine{margin-left:auto;text-align:right}.message.mine .message-body{text-align:left;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.gif-embed{margin-top:6px}.gif-embed:first-child{margin-top:0}
+.gif-embed img{display:block;max-width:min(320px,68vw);max-height:260px;border-radius:10px}
+.gif-embed iframe{display:block;width:min(320px,68vw);height:240px;border:0;border-radius:10px;background:var(--panel)}
+.empty-chat{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);text-align:center}
+.empty-icon{font-size:40px}.empty-chat h2{color:var(--text);margin-bottom:4px}
+.message-form{padding:15px;border-top:1px solid var(--border);display:flex;gap:10px;background:var(--panel)}
+#message-input,#dm-input{flex:1;min-width:0;border:1px solid var(--border);background:var(--panel-2);color:var(--text);outline:none;border-radius:12px;padding:13px 15px}
+#message-input:focus,#dm-input:focus{border-color:var(--accent)}.send-btn{width:48px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);font-size:19px}.send-btn:hover{background:var(--accent-hover)}
+.modal-backdrop{position:fixed;inset:0;background:var(--overlay);z-index:70;display:flex;align-items:center;justify-content:center;padding:16px}
+.dm-modal{width:min(820px,100%);height:min(600px,100%);display:grid;grid-template-columns:280px 1fr;background:var(--panel);border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:0 24px 70px var(--shadow)}
+.dm-side{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--border);padding:14px}
+.dm-side-head,.dm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;font-weight:750}
+.dm-head{height:56px;margin:0;padding:0 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.dm-head-left{display:flex;align-items:center;gap:8px;min-width:0}.dm-head .sub{font-size:12px;font-weight:600;color:var(--muted)}.dm-head .sub.online{color:var(--ok)}
+.dm-list{flex:1;min-height:0;overflow-y:auto}
+.dm-row{width:100%;display:flex;align-items:center;gap:10px;padding:9px;border:0;border-radius:10px;background:transparent;color:var(--text);text-align:left}
+.dm-row:hover,.dm-row.active{background:var(--panel-2)}
+.dm-row-info{min-width:0;flex:1}.dm-row-name{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-row-sub{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.count{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:700;display:grid;place-items:center}
+.dm-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.dm-back{display:none}
+.settings-modal{width:min(760px,100%);height:min(620px,100%);display:grid;grid-template-columns:200px 1fr;background:var(--panel);border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:0 24px 70px var(--shadow)}
+.settings-nav{display:flex;flex-direction:column;gap:6px;padding:16px;border-right:1px solid var(--border);background:var(--panel)}
+.settings-title{font-weight:800;font-size:18px;margin-bottom:8px}
+.snav{border:0;border-radius:10px;padding:10px 12px;background:transparent;color:var(--muted);font-weight:700;text-align:left;white-space:nowrap}.snav:hover{background:var(--panel-2)}.snav.active{background:var(--accent);color:var(--on-accent)}
+.settings-body{position:relative;overflow-y:auto;padding:22px 24px 28px;min-width:0}.settings-body h2{margin:0 0 6px;font-size:20px}
+.settings-close{position:absolute;top:14px;right:14px}
+.set-block{padding:16px 0;border-bottom:1px solid var(--border)}.set-block:last-child{border-bottom:0}.set-block h3{margin:0 0 10px;font-size:14px}.set-block .hint{margin:0 0 10px}
+.set-block textarea.input{resize:vertical;min-height:70px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.row .hint{margin:0}
+.avatar-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.avatar-row>div{display:flex;gap:8px;flex-wrap:wrap}
+.small{width:auto!important;padding:10px 16px!important}
+.msg{font-size:12px;min-height:16px;margin:8px 0 0;color:var(--danger)}.msg.ok{color:var(--ok)}
+.profile-card{width:min(360px,100%);background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:28px 24px 14px;text-align:center;box-shadow:0 24px 70px var(--shadow)}
+.pc-name{font-size:21px;font-weight:800;word-break:break-word}.pc-sub{font-size:12px;font-weight:700;color:var(--muted);margin-top:4px}.pc-sub.online{color:var(--ok)}
+.pc-bio{margin:16px 0 4px;line-height:1.5;white-space:pre-wrap;word-break:break-word;text-align:left;background:var(--panel-2);border:1px solid var(--border);border-radius:12px;padding:12px 14px}.pc-bio.none{color:var(--muted);text-align:center}
+.pc-actions{display:flex;gap:8px;margin-top:14px}.pc-actions button{flex:1}
+.toast{position:fixed;bottom:25px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--toast);color:var(--text);border:1px solid var(--border);padding:11px 16px;border-radius:10px;transition:.2s;z-index:90;max-width:calc(100vw - 32px)}
+.toast.show{transform:translate(-50%,0);opacity:1}
+@media(max-width:650px){.members-panel{display:none}.home-card{padding:28px 22px}.chat-header{padding:0 12px}.header-btn{padding:8px 9px}.messages{padding:18px 14px}#user-label{display:none}
+.modal-backdrop{padding:0}.dm-modal{height:100%;border-radius:0;border:0;grid-template-columns:1fr}.dm-main{display:none}.thread-open .dm-main{display:flex}.thread-open .dm-side{display:none}.settings-modal{grid-template-columns:1fr;grid-template-rows:auto 1fr}.settings-nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--border)}.settings-title{display:none}.dm-back{display:inline-block}}
+button:disabled{opacity:.55;cursor:not-allowed}
+</style>
+</head>
+<body>
+<header id="topbar">
+<div class="brand">Chatroom</div>
+<div class="toolbar">
+<button id="settings-btn" class="tb-btn" title="Settings" aria-label="Settings">⚙️</button>
+<button id="dm-btn" class="tb-btn" title="Direct messages" aria-label="Direct messages">💬</button>
+<button id="bell-btn" class="tb-btn" title="Notifications" aria-label="Notifications">🔔<span id="bell-badge" class="badge hidden">0</span></button>
+<button id="theme-btn" class="tb-btn" title="Themes" aria-label="Themes">🎨</button>
+<button id="user-btn" class="tb-btn" title="Account" aria-label="Account">👤<span id="user-label"></span></button>
+</div>
+</header>
+
+<div id="login-pop" class="popover hidden">
+<div id="auth-form-wrap">
+<div class="tabs"><button type="button" id="tab-login" class="tab active">Log in</button><button type="button" id="tab-signup" class="tab">Sign up</button></div>
+<p id="guest-note" class="hint hidden">You're a guest. Log in to keep a username and send DMs.</p>
+<form id="auth-form">
+<input id="auth-username" class="input" maxlength="20" placeholder="Username" autocomplete="username" autocapitalize="off" spellcheck="false">
+<input id="auth-password" class="input" type="password" maxlength="72" placeholder="Password" autocomplete="current-password">
+<p id="auth-hint" class="hint hidden">3–20 characters: letters, numbers, _ or -. Password needs at least 6 characters.</p>
+<button id="auth-submit" type="submit" class="primary-btn">Log in</button>
+</form>
+<p id="auth-error" class="error"></p>
+<div id="guest-wrap"><div class="divider"><span>or</span></div><button id="guest-btn" type="button" class="secondary-btn">👻 Continue as guest</button></div>
+</div>
+<div id="account-wrap" class="hidden">
+<div class="pop-title">Signed in as <span id="account-name"></span></div>
+<button id="popup-logout-btn" class="secondary-btn">Log out</button>
+</div>
+</div>
+
+<div id="theme-pop" class="popover hidden">
+<div class="pop-title">Theme</div>
+<button class="theme-opt" data-theme="default"><span class="swatch" style="--s1:#11131a;--s2:#6d8cff"></span>Default<span class="check">✓</span></button>
+<button class="theme-opt" data-theme="light"><span class="swatch" style="--s1:#f1f3f9;--s2:#4a67f0"></span>Light<span class="check">✓</span></button>
+<button class="theme-opt" data-theme="halloween"><span class="swatch" style="--s1:#11131a;--s2:#ff7a1a"></span>Halloween<span class="check">✓</span></button>
+</div>
+
+<div id="bell-pop" class="popover hidden">
+<div class="pop-title">Notifications</div>
+<button id="notif-enable" class="secondary-btn hidden" style="margin-bottom:10px">Turn on device notifications</button>
+<div id="bell-content"></div>
+<button id="mark-read-btn" class="text-btn hidden">Mark all as read</button>
+</div>
+
+<div id="dm-modal" class="modal-backdrop hidden">
+<div class="dm-modal">
+<div class="dm-side">
+<div class="dm-side-head"><span>Messages</span><button class="header-btn dm-close" aria-label="Close">✕</button></div>
+<input id="dm-search" class="input" placeholder="Find a user…" autocomplete="off" style="margin-bottom:8px">
+<div id="dm-list" class="dm-list"></div>
+</div>
+<div class="dm-main">
+<div class="dm-head"><div class="dm-head-left"><button id="dm-back" class="header-btn dm-back" aria-label="Back">←</button><span id="dm-title">Direct messages</span><span id="dm-status" class="sub"></span></div><button class="header-btn dm-close" aria-label="Close">✕</button></div>
+<div id="dm-messages" class="messages"></div>
+<form id="dm-form" class="message-form hidden"><input id="dm-input" autocomplete="off" maxlength="2000" placeholder="Send a message…"><button type="submit" class="send-btn">➤</button></form>
+</div>
+</div>
+</div>
+
+<div id="settings-modal" class="modal-backdrop hidden">
+<div class="settings-modal">
+<div class="settings-nav"><div class="settings-title">Settings</div>
+<button class="snav active" data-sec="profile">Profile Settings</button>
+<button class="snav" data-sec="room">Room Settings</button></div>
+<div class="settings-body">
+<button class="header-btn settings-close" aria-label="Close">✕</button>
+<section id="sec-profile">
+<h2>Profile Settings</h2>
+<div id="prof-guest-note" class="pop-empty hidden">Log in or sign up to set a profile picture, bio, username and password.<br><br><button id="settings-login-btn" class="primary-btn small">Log in / sign up</button></div>
+<div id="prof-forms">
+<div class="set-block"><h3>Profile picture</h3><div class="avatar-row"><span id="set-avatar-box"></span><div><button id="set-avatar-btn" type="button" class="secondary-btn small">Upload picture</button><button id="set-avatar-remove" type="button" class="secondary-btn small">Remove</button></div></div><input id="set-avatar-file" type="file" accept="image/*" class="hidden"><p id="msg-avatar" class="msg"></p></div>
+<div class="set-block"><h3>Bio</h3><textarea id="set-bio" class="input" rows="3" maxlength="200" placeholder="Tell people about yourself"></textarea><div class="row"><span id="bio-count" class="hint"></span><button id="save-bio" type="button" class="primary-btn small">Save bio</button></div><p id="msg-bio" class="msg"></p></div>
+<div class="set-block"><h3>Username</h3><input id="set-username" class="input" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="save-username" type="button" class="primary-btn small">Change username</button><p id="msg-username" class="msg"></p></div>
+<div class="set-block"><h3>Password</h3><input id="set-pass-cur" class="input" type="password" maxlength="72" placeholder="Current password" autocomplete="current-password"><input id="set-pass-new" class="input" type="password" maxlength="72" placeholder="New password (6+ characters)" autocomplete="new-password"><button id="save-password" type="button" class="primary-btn small">Change password</button><p id="msg-password" class="msg"></p></div>
+</div>
+</section>
+<section id="sec-room" class="hidden">
+<h2>Room Settings</h2>
+<div id="room-set-note" class="pop-empty">Join a room to change your display name here.</div>
+<div id="room-set-form" class="hidden"><div class="set-block"><h3>Display name</h3><p class="hint">Only shows on your messages in this room.</p><input id="set-display" class="input" maxlength="24" autocomplete="off"><button id="save-display" type="button" class="primary-btn small">Save display name</button><p id="msg-display" class="msg"></p></div></div>
+</section>
+</div></div></div>
+
+<div id="profile-modal" class="modal-backdrop hidden"><div class="profile-card"><div id="pc-body"></div><div id="pc-actions" class="pc-actions"></div><button class="text-btn pc-close">Close</button></div></div>
+
+<div id="app">
+<section id="login-screen" class="screen"><div class="home-card">
+<div class="logo">Chatroom</div><div class="powered-by">POWERED BY ROOMLY</div>
+<p class="subtitle">Chat with friends. Just share a room code.</p>
+<button id="landing-login-btn" class="primary-btn">Log in or sign up</button>
+<div class="divider"><span>or</span></div>
+<button id="landing-guest-btn" class="secondary-btn">👻 Continue as Guest</button>
+<p id="login-error" class="error"></p></div></section>
+<section id="username-screen" class="screen hidden"><div class="home-card">
+<div class="logo">Chatroom</div><div class="powered-by">POWERED BY ROOMLY</div>
+<p class="subtitle">Choose your permanent Chatroom username.</p>
+<input id="username-input" class="input" maxlength="20" placeholder="Choose a username" autocomplete="off">
+<button id="username-btn" class="primary-btn">Create username</button><p id="username-error" class="error"></p></div></section>
+<section id="home-screen" class="screen hidden"><div class="home-card">
+<div class="logo">Chatroom</div><div class="powered-by">POWERED BY ROOMLY</div>
+<p id="account-label" class="subtitle"></p>
+<input id="name-input" class="input" maxlength="24" placeholder="Your display name">
+<div class="section-label">Create a room</div>
+<input id="create-code-input" class="input" maxlength="12" placeholder="Choose your room code (e.g. CRAFTY-1)" autocomplete="off">
+<select id="create-visibility" class="select"><option value="unlisted">Unlisted — only people with the code can find it</option><option value="public">Public — show it in the public room list</option></select>
+<button id="create-btn" class="primary-btn">Create a room</button>
+<div class="divider"><span>or</span></div>
+<input id="room-code-input" class="input" maxlength="12" placeholder="Enter room code">
+<button id="join-btn" class="secondary-btn">Join a room</button>
+<div class="section-label">Public chatrooms <button id="refresh-public-btn" class="text-btn" style="display:inline;width:auto;padding:2px 6px;margin:0">Refresh</button></div>
+<div id="public-rooms" class="public-list"><div class="public-empty">Loading public rooms...</div></div>
+<button id="logout-btn" class="text-btn">Log out</button><p id="home-error" class="error"></p></div></section>
+<section id="chat-screen" class="screen hidden">
+<header class="chat-header"><div><div class="room-title">Room <span id="room-code"></span></div><div id="member-count" class="member-count">0 members</div></div>
+<div class="header-actions"><button id="visibility-btn" class="header-btn hidden">Make public</button><button id="copy-btn" class="header-btn">Copy code</button><button id="leave-btn" class="header-btn danger">Leave</button></div></header>
+<main class="chat-layout"><aside class="members-panel"><div class="panel-title">Members</div><div id="members-list"></div></aside>
+<section class="chat-area"><div id="messages" class="messages"><div class="empty-chat"><div class="empty-icon">💬</div><h2>Welcome to Chatroom</h2><p>Send the first message.</p></div></div>
+<form id="message-form" class="message-form"><input id="message-input" autocomplete="off" maxlength="2000" placeholder="Message the room... (**bold**, *italic*)"><button type="submit" class="send-btn">➤</button></form></section></main></section>
+</div><div id="toast" class="toast"></div>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const SUPABASE_URL="https://xcrwtgppmuuokdtddcqp.supabase.co";
+const SUPABASE_KEY="sb_publishable_VMIoDA0DCaarwMKYQ83JHQ_nN_NBOqT";
+// Supabase Auth needs an email, so each username is mapped to a hidden one: username@EMAIL_DOMAIN.
+// Nobody ever sees it and no email is sent (as long as "Confirm email" is off). If sign-up says the
+// email is invalid, change this to any domain you like.
+const EMAIL_DOMAIN="chatroom-users.app";
+const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let currentUser=null,isGuest=false,myName=null,currentRoom=null,currentName=null,realtimeChannel=null;
+let readyFor=null,busyAuth=false,authMode="login";
+let presenceChannel=null,dmChannel=null,onlineState={},unread=0;
+let dmPartner=null,convMap=new Map(),searchActive=false,searchTimer=null;
+const nameCache=new Map(),profCache=new Map();
+const screens=["login-screen","username-screen","home-screen","chat-screen"];
+function showScreen(id){screens.forEach(s=>$(s).classList.toggle("hidden",s!==id))}
+function showError(m){$("home-error").textContent=m}
+let toastTimer=null;
+function showToast(m){$("toast").textContent=m;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2400)}
+function identity(){return currentUser?.id}
+function joinName(){return myName&&!isGuest?myName:$("name-input").value.trim()}
+function makeRoomCode(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<8;i++)s+=chars[Math.floor(Math.random()*chars.length)];return s.slice(0,4)+"-"+s.slice(4)}
+function initial(n){return (n||"").trim().charAt(0).toUpperCase()||"?"}
+function fmtTime(iso){const d=new Date(iso),now=new Date();return d.toDateString()===now.toDateString()?d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):d.toLocaleDateString([],{month:"short",day:"numeric"})}
+
+/* ---------- themes ---------- */
+const THEMES=["default","light","halloween"];
+function applyTheme(t){if(!THEMES.includes(t))t="default";document.documentElement.dataset.theme=t;try{localStorage.setItem("chatroom-theme",t)}catch{}document.querySelectorAll(".theme-opt").forEach(b=>b.classList.toggle("active",b.dataset.theme===t))}
+document.querySelectorAll(".theme-opt").forEach(b=>b.onclick=()=>applyTheme(b.dataset.theme));
+applyTheme(document.documentElement.dataset.theme);
+
+/* ---------- popovers ---------- */
+const POPS={login:["login-pop","user-btn"],theme:["theme-pop","theme-btn"],bell:["bell-pop","bell-btn"]};
+let openPop=null;
+function closePops(){Object.values(POPS).forEach(([p,b])=>{$(p).classList.add("hidden");$(b).classList.remove("on")});openPop=null}
+function openPopover(name){closePops();openPop=name;$(POPS[name][0]).classList.remove("hidden");$(POPS[name][1]).classList.add("on");if(name==="login")renderAccountPop();if(name==="bell")renderBell()}
+function togglePop(name){if(openPop===name)closePops();else openPopover(name)}
+document.addEventListener("pointerdown",e=>{if(openPop&&!e.target.closest(".popover,.tb-btn"))closePops()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("profile-modal").classList.contains("hidden"))closeProfile();else if(!$("settings-modal").classList.contains("hidden"))closeSettings();else if(dmIsOpen())closeDM();else closePops()});
+$("user-btn").onclick=()=>togglePop("login");
+$("theme-btn").onclick=()=>togglePop("theme");
+$("bell-btn").onclick=()=>togglePop("bell");
+$("dm-btn").onclick=()=>openDM();
+$("landing-login-btn").onclick=()=>openPopover("login");
+
+/* ---------- auth ---------- */
+const emailFor=u=>u.toLowerCase()+"@"+EMAIL_DOMAIN;
+function usernameProblem(u){if(u.length<3)return"Username must be at least 3 characters.";if(!/^[A-Za-z0-9_-]+$/.test(u))return"Use only letters, numbers, _ or -.";return""}
+function setAuthError(m){$("auth-error").textContent=m||"";$("login-error").textContent=m||""}
+function setAuthMode(mode){authMode=mode;setAuthError("");$("tab-login").classList.toggle("active",mode==="login");$("tab-signup").classList.toggle("active",mode==="signup");$("auth-submit").textContent=mode==="login"?"Log in":"Create account";$("auth-hint").classList.toggle("hidden",mode!=="signup");$("auth-password").autocomplete=mode==="login"?"current-password":"new-password"}
+$("tab-login").onclick=()=>setAuthMode("login");$("tab-signup").onclick=()=>setAuthMode("signup");
+function mapAuthError(e){const m=e?.message||"Something went wrong.";if(/already registered|already exists/i.test(m))return Error("That username is already taken.");if(/invalid login/i.test(m))return Error("Wrong username or password.");if(/email/i.test(m)&&/invalid/i.test(m))return Error("Supabase rejected the hidden email domain. Change EMAIL_DOMAIN at the top of the script.");if(/rate limit/i.test(m))return Error("Too many attempts. Try again in a bit.");return Error(m)}
+function renderAccountPop(){const loggedIn=!!(currentUser&&!isGuest&&myName);$("auth-form-wrap").classList.toggle("hidden",loggedIn);$("account-wrap").classList.toggle("hidden",!loggedIn);$("guest-note").classList.toggle("hidden",!isGuest);$("guest-wrap").classList.toggle("hidden",!!currentUser);if(loggedIn)$("account-name").textContent=myName}
+function updateAccountUI(){$("user-label").textContent=myName||(isGuest?"Guest":"")}
+$("auth-form").onsubmit=async e=>{
+  e.preventDefault();
+  const u=$("auth-username").value.trim(),p=$("auth-password").value;
+  setAuthError("");
+  const bad=usernameProblem(u);if(bad)return setAuthError(bad);
+  if(p.length<6)return setAuthError("Password must be at least 6 characters.");
+  if("Notification" in window&&Notification.permission==="default"){try{Notification.requestPermission()}catch{}}
+  busyAuth=true;$("auth-submit").disabled=true;
+  try{
+    if(currentRoom)await leave();
+    if(authMode==="signup"){
+      const {data:free,error:chk}=await supabase.rpc("username_available",{name:u});
+      if(!chk&&free===false)throw Error("That username is already taken.");
+      const {data,error}=await supabase.auth.signUp({email:emailFor(u),password:p,options:{data:{username:u}}});
+      if(error)throw mapAuthError(error);
+      if(!data.session)throw Error("Account created, but Supabase still wants email confirmation. Turn off “Confirm email” in Auth settings.");
+      const {error:pe}=await supabase.from("profiles").insert({id:data.user.id,username:u});
+      if(pe)throw Error(pe.code==="23505"?"That username is already taken.":pe.message);
+      closePops();await finishLogin(data.user);
+    }else{
+      const {data:em,error:ee}=await supabase.rpc("login_email",{name:u});
+      const {data,error}=await supabase.auth.signInWithPassword({email:(!ee&&em)||emailFor(u),password:p});
+      if(error)throw mapAuthError(error);
+      closePops();await finishLogin(data.user);
+    }
+    $("auth-password").value="";
+  }catch(err){setAuthError(err.message)}
+  finally{busyAuth=false;$("auth-submit").disabled=false}
+};
+async function guestLogin(){busyAuth=true;setAuthError("");try{const {data,error}=await supabase.auth.signInAnonymously();if(error)throw error;closePops();await finishLogin(data.user)}catch(e){setAuthError(e.message)}finally{busyAuth=false}}
+$("guest-btn").onclick=guestLogin;$("landing-guest-btn").onclick=guestLogin;
+async function profile(){let {data,error}=await supabase.from("profiles").select("username,bio,avatar_url").eq("id",identity()).maybeSingle();if(error)({data,error}=await supabase.from("profiles").select("username").eq("id",identity()).maybeSingle());if(error)throw error;return data}
+function enterHome(){$("name-input").classList.toggle("hidden",!!myName);$("account-label").textContent=myName?"Signed in as "+myName:"You're using Chatroom as a guest.";updateAccountUI();showScreen("home-screen");loadPublicRooms()}
+async function finishLogin(user){
+  if(readyFor===user.id)return;
+  readyFor=user.id;currentUser=user;isGuest=!!user.is_anonymous;myName=null;
+  if(isGuest){updateAccountUI();enterHome();updateNotifBtn();return}
+  try{
+    let p=await profile();
+    const wanted=user.user_metadata?.username;
+    if(!p&&wanted){const {error}=await supabase.from("profiles").insert({id:user.id,username:wanted});if(!error)p={username:wanted}}
+    if(!p){$("username-input").value="";$("username-error").textContent="";showScreen("username-screen");return}
+    myName=p.username;nameCache.set(user.id,myName);profCache.set(user.id,{username:p.username,bio:p.bio||"",avatar_url:p.avatar_url||""});enterHome();startSocial()
+  }catch(e){readyFor=null;setAuthError(e.message);showScreen("login-screen")}
+}
+$("username-btn").onclick=async()=>{const username=$("username-input").value.trim();$("username-error").textContent="";const bad=usernameProblem(username);if(bad){$("username-error").textContent=bad;return}const {error}=await supabase.from("profiles").insert({id:identity(),username});if(error){$("username-error").textContent=error.code==="23505"?"That username is already taken.":error.message;return}myName=username;nameCache.set(identity(),username);profCache.set(identity(),{username,bio:"",avatar_url:""});enterHome();startSocial()};
+function showLoginStart(){showScreen("login-screen");openPopover("login")}
+function resetUser(){currentUser=null;readyFor=null;myName=null;isGuest=false;unread=0;updateBadge();updateAccountUI();closeDM();closePops();$("room-code-input").value=""}
+async function logout(){busyAuth=true;try{if(currentRoom)await leave();stopSocial();await supabase.auth.signOut()}finally{busyAuth=false}resetUser();showLoginStart()}
+$("logout-btn").onclick=logout;$("popup-logout-btn").onclick=logout;
+supabase.auth.onAuthStateChange((event,session)=>{
+  if(busyAuth)return;
+  if(session?.user&&(event==="SIGNED_IN"||event==="INITIAL_SESSION")){const u=session.user;setTimeout(()=>finishLogin(u),0)}
+  else if(event==="SIGNED_OUT"||(event==="INITIAL_SESSION"&&!session)){resetUser();showLoginStart()}
+});
+
+/* ---------- rich text: **bold**, *italic*, GIF embeds ---------- */
+const MD=/(\*\*\*|\*\*|\*)(?=\S)([\s\S]*?\S)\1|(?<![A-Za-z0-9])(___|__|_)(?=\S)([\s\S]*?\S)\3(?![A-Za-z0-9])/;
+function renderMd(parent,text){
+  while(text){
+    const m=MD.exec(text);
+    if(!m){parent.append(text);return}
+    if(m.index)parent.append(text.slice(0,m.index));
+    const mark=m[1]||m[3],inner=m[2]??m[4];
+    const el=document.createElement(mark.length===1?"em":"strong");
+    if(mark.length===3){const em=document.createElement("em");el.append(em);renderMd(em,inner)}else renderMd(el,inner);
+    parent.append(el);
+    text=text.slice(m.index+m[0].length);
+  }
+}
+function gifFrom(raw){
+  let u;try{u=new URL(raw)}catch{return null}
+  if(u.protocol!=="https:"&&u.protocol!=="http:")return null;
+  const h=u.hostname.toLowerCase(),parts=u.pathname.split("/").filter(Boolean),ok=id=>id&&/^[A-Za-z0-9]+$/.test(id);
+  const giphy=id=>({type:"img",src:"https://media.giphy.com/media/"+id+"/giphy.gif",orig:raw});
+  if(h==="giphy.com"||h==="www.giphy.com"){
+    let id=null;
+    if(parts[0]==="gifs"&&parts[1])id=parts[1].split("-").pop();
+    else if(parts[0]==="embed"&&parts[1])id=parts[1];
+    return ok(id)?giphy(id):null;
+  }
+  if(h==="i.giphy.com"||/^media\d*\.giphy\.com$/.test(h)){
+    let id=null;
+    if(parts[0]==="media"&&parts.length>=3)id=parts[parts.length-2];
+    else if(parts.length===1)id=parts[0].replace(/\.\w+$/,"");
+    return ok(id)?giphy(id):null;
+  }
+  if(/^(media\d*|c|m)\.tenor\.com$/.test(h)&&/\.(gif|webp)$/i.test(u.pathname))return {type:"img",src:u.href,orig:raw};
+  if(h==="tenor.com"||h==="www.tenor.com"){
+    const i=parts.indexOf("view");
+    if(i>=0&&parts[i+1]){const m=/-(\d{5,})$/.exec(parts[i+1]);if(m)return {type:"frame",src:"https://tenor.com/embed/"+m[1],orig:raw}}
+  }
+  return null;
+}
+function gifEl(g){
+  const box=document.createElement("div");box.className="gif-embed";
+  if(g.type==="frame"){const f=document.createElement("iframe");f.src=g.src;f.title="Tenor GIF";f.loading="lazy";f.referrerPolicy="no-referrer";f.setAttribute("sandbox","allow-scripts allow-same-origin allow-popups");box.append(f)}
+  else{const i=document.createElement("img");i.alt="GIF";i.loading="lazy";i.referrerPolicy="no-referrer";i.onload=()=>{const m=box.closest(".messages");if(m)m.scrollTop=m.scrollHeight};i.onerror=()=>{box.textContent=g.orig};i.src=g.src;box.append(i)}
+  return box;
+}
+function fillBody(el,text){
+  const gifs=[];
+  const rest=text.replace(/https?:\/\/[^\s<>"]+/g,url=>{const clean=url.replace(/[)\].,!?;:]+$/,"");const g=gifs.length<3?gifFrom(clean):null;if(g){gifs.push(g);return ""}return url}).trim();
+  if(rest){const s=document.createElement("span");renderMd(s,rest);el.append(s)}
+  gifs.forEach(g=>el.append(gifEl(g)));
+}
+function previewText(content,mine){const t=content.replace(/https?:\/\/[^\s<>"]+/g,u=>gifFrom(u.replace(/[)\].,!?;:]+$/,""))?"[GIF]":u).replace(/\*+/g,"").trim();return (mine?"You: ":"")+t}
+function buildMessage(name,content,mine,uid){const w=document.createElement("div");w.className="message"+(mine?" mine":"");const n=document.createElement("div");n.className="message-name";if(uid)n.append(avatarEl(uid,name,"sm"));const s=document.createElement("span");s.textContent=name;if(uid){s.className="name-link";s.title="View profile";s.onclick=()=>openProfile(uid,name)}n.append(s);const b=document.createElement("div");b.className="message-body";fillBody(b,content);w.append(n,b);return w}
+
+/* ---------- rooms (unchanged behaviour) ---------- */
+async function createRoom(){const name=joinName(),code=$("create-code-input").value.trim().toUpperCase(),visibility=$("create-visibility").value;if(!name)return showError("Enter a display name first.");if(!identity())return showError("You're not signed in. Please log in again.");if(!/^[A-Z0-9-]{3,12}$/.test(code))return showError("Room codes must be 3–12 characters and use only letters, numbers, or hyphens.");$("create-btn").disabled=true;showError("");try{const {data:room,error}=await supabase.from("rooms").insert({code,owner_id:identity(),visibility}).select().single();if(error)throw error;await joinRoom(room,name);$("create-code-input").value=""}catch(e){console.error("Room creation failed:",e);showError(e.message||"Couldn't create room.")}finally{$("create-btn").disabled=false}}
+$("create-btn").onclick=createRoom;
+$("join-btn").onclick=async()=>{const name=joinName(),code=$("room-code-input").value.trim().toUpperCase();if(!name)return showError("Enter a display name first.");if(!code)return showError("Enter a room code.");$("join-btn").disabled=true;showError("");try{const {data,error}=await supabase.rpc("find_room_by_code",{input_code:code});if(error)throw error;const room=Array.isArray(data)?data[0]:data;if(!room)throw Error("Room not found.");await joinRoom(room,name)}catch(e){showError(e.message)}finally{$("join-btn").disabled=false}};
+async function loadPublicRooms(){const box=$("public-rooms");if(!box)return;const {data,error}=await supabase.rpc("get_public_rooms");if(error){box.innerHTML='<div class="public-empty">Could not load public rooms.</div>';console.error(error);return}box.innerHTML="";if(!data?.length){box.innerHTML='<div class="public-empty">No public rooms are active right now.</div>';return}data.forEach(room=>{const row=document.createElement("div");row.className="public-room";const info=document.createElement("div");const code=document.createElement("div");code.className="public-room-code";code.textContent=room.code;const meta=document.createElement("div");meta.className="public-room-meta";meta.textContent=room.member_count+" member"+(Number(room.member_count)===1?"":"s");info.append(code,meta);const btn=document.createElement("button");btn.className="join-public-btn";btn.textContent="Join";btn.onclick=async()=>{const name=joinName();if(!name){showError("Enter a display name first.");return}btn.disabled=true;try{await joinRoom({id:room.room_id,code:room.code,owner_id:room.owner_id,visibility:"public"},name)}catch(e){showError(e.message)}finally{btn.disabled=false}};row.append(info,btn);box.append(row)})}
+$("refresh-public-btn").onclick=loadPublicRooms;
+async function updateVisibility(){if(!currentRoom||currentRoom.owner_id!==identity())return;const next=currentRoom.visibility==="public"?"unlisted":"public";const {error}=await supabase.from("rooms").update({visibility:next}).eq("id",currentRoom.id).eq("owner_id",identity());if(error){showToast("Couldn't update visibility: "+error.message);return}currentRoom.visibility=next;setVisibilityButton();showToast(next==="public"?"Room is now public.":"Room is now unlisted.")}
+function setVisibilityButton(){const b=$("visibility-btn");const owner=currentRoom&&currentRoom.owner_id===identity();b.classList.toggle("hidden",!owner);if(owner)b.textContent=currentRoom.visibility==="public"?"Make unlisted":"Make public"}
+$("visibility-btn").onclick=updateVisibility;
+async function joinRoom(room,name){if(isGuest&&!/\(Guest\)$/i.test(name))name=name+" (Guest)";const {error}=await supabase.from("members").upsert({room_id:room.id,session_id:identity(),display_name:name},{onConflict:"room_id,session_id"});if(error)throw error;currentRoom=room;currentName=name;$("room-code").textContent=room.code;setVisibilityButton();showScreen("chat-screen");await loadMessages();await loadMembers();subscribe();$("message-input").focus()}
+function scroll(){const m=$("messages");m.scrollTop=m.scrollHeight}
+function empty(){$("messages").innerHTML='<div class="empty-chat"><div class="empty-icon">💬</div><h2>Welcome to Chatroom</h2><p>Send the first message.</p></div>'}
+function addMessage(m){$("messages").querySelector(".empty-chat")?.remove();$("messages").append(buildMessage(m.display_name,m.content,m.session_id===identity(),m.session_id));scroll()}
+async function loadMessages(){const {data,error}=await supabase.from("messages").select("*").eq("room_id",currentRoom.id).order("created_at");if(error)throw error;await ensureProfiles(data.map(m=>m.session_id));$("messages").innerHTML="";if(!data.length)empty();else data.forEach(addMessage);scroll()}
+$("message-form").onsubmit=async e=>{e.preventDefault();const content=$("message-input").value.trim();if(!content||!currentRoom)return;$("message-input").value="";const {error}=await supabase.from("messages").insert({room_id:currentRoom.id,session_id:identity(),display_name:currentName,content});if(error)showToast("Couldn't send message.")};
+async function loadMembers(){const {data,error}=await supabase.from("members").select("*").eq("room_id",currentRoom.id).order("joined_at");if(error)return;await ensureProfiles(data.map(m=>m.session_id));const list=$("members-list");list.innerHTML="";data.forEach(m=>{const shown=nameCache.get(m.session_id)||m.display_name;const item=document.createElement("div");item.className="member clickable";item.title="View profile";const info=document.createElement("div");const nm=document.createElement("div");nm.className="member-name";nm.textContent=shown;info.append(nm);if(m.session_id===currentRoom.owner_id){const badge=document.createElement("div");badge.className="owner-badge";badge.textContent="Owner";info.append(badge)}item.onclick=()=>openProfile(m.session_id,m.display_name);item.append(avatarEl(m.session_id,shown),info);list.append(item)});$("member-count").textContent=data.length+" member"+(data.length===1?"":"s")}
+function subscribe(){if(realtimeChannel)supabase.removeChannel(realtimeChannel);realtimeChannel=supabase.channel("chatroom-"+currentRoom.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"room_id=eq."+currentRoom.id},async p=>{await ensureProfiles([p.new.session_id]);addMessage(p.new)}).on("postgres_changes",{event:"*",schema:"public",table:"members",filter:"room_id=eq."+currentRoom.id},loadMembers).subscribe()}
+$("copy-btn").onclick=async()=>{try{await navigator.clipboard.writeText(currentRoom.code);showToast("Room code copied!")}catch{showToast("Couldn't copy room code.")}};
+async function leave(){if(!currentRoom)return;await supabase.from("members").delete().eq("room_id",currentRoom.id).eq("session_id",identity());if(realtimeChannel){await supabase.removeChannel(realtimeChannel);realtimeChannel=null}currentRoom=null;currentName=null;$("room-code-input").value="";showScreen("home-screen");loadPublicRooms();showToast("You left the room.")}
+$("leave-btn").onclick=leave;
+
+/* ---------- presence, DMs, notifications ---------- */
+function startSocial(){
+  stopSocial();const me=currentUser.id;
+  presenceChannel=supabase.channel("online-users",{config:{presence:{key:me}}});
+  presenceChannel.on("presence",{event:"sync"},()=>{onlineState=presenceChannel.presenceState();for(const [id,metas] of Object.entries(onlineState)){const u=metas[0]?.username;if(u)nameCache.set(id,u)}ensureProfiles(Object.keys(onlineState)).then(()=>{if(dmIsOpen())renderDMList()});if(dmIsOpen()){renderDMList();updateDMStatus()}}).subscribe(async st=>{if(st==="SUBSCRIBED")await presenceChannel.track({username:myName})});
+  dmChannel=supabase.channel("dm-inbox-"+me).on("postgres_changes",{event:"INSERT",schema:"public",table:"dms",filter:"recipient_id=eq."+me},p=>onIncomingDM(p.new)).subscribe();
+  refreshUnread();updateNotifBtn();
+}
+function stopSocial(){if(presenceChannel){supabase.removeChannel(presenceChannel);presenceChannel=null}if(dmChannel){supabase.removeChannel(dmChannel);dmChannel=null}onlineState={}}
+const AV_OK=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+async function ensureProfiles(ids,force){
+  const miss=[...new Set(ids)].filter(i=>i&&(force||!profCache.has(i)));
+  if(!miss.length)return;
+  let {data,error}=await supabase.from("profiles").select("id,username,bio,avatar_url").in("id",miss);
+  if(error)({data,error}=await supabase.from("profiles").select("id,username").in("id",miss));
+  if(error)return;
+  const found=new Set();
+  (data||[]).forEach(p=>{found.add(p.id);profCache.set(p.id,{username:p.username,bio:p.bio||"",avatar_url:p.avatar_url||""});nameCache.set(p.id,p.username)});
+  miss.forEach(i=>{if(!found.has(i))profCache.set(i,null)});
+}
+const ensureNames=ids=>ensureProfiles(ids);
+async function nameOf(id){if(!nameCache.has(id))await ensureProfiles([id]);return nameCache.get(id)||null}
+function paintAvatar(el){
+  const url=profCache.get(el.dataset.uid)?.avatar_url;
+  [...el.childNodes].forEach(n=>{if(n.nodeType===3)n.remove()});
+  if(url&&AV_OK.test(url)){el.style.backgroundImage='url("'+url+'")';el.classList.add("has-img")}
+  else{el.style.backgroundImage="";el.classList.remove("has-img");el.prepend(initial(nameCache.get(el.dataset.uid)||el.dataset.name))}
+}
+function avatarEl(id,name,cls){const a=document.createElement("div");a.className="avatar"+(cls?" "+cls:"");a.dataset.uid=id||"";a.dataset.name=name||"";paintAvatar(a);return a}
+function refreshAvatars(id){document.querySelectorAll(".avatar[data-uid]").forEach(el=>{if(el.dataset.uid===id)paintAvatar(el)})}
+function dmErr(e){const m=e?.message||"unknown error";return /does not exist|schema cache|PGRST205|42P01/i.test(m+(e?.code||""))?"DMs aren't set up in Supabase yet. Run the SQL script.":m}
+
+function updateBadge(){const b=$("bell-badge");b.textContent=unread>99?"99+":String(unread);b.classList.toggle("hidden",!unread);document.title=(unread?"("+unread+") ":"")+"Chatroom"}
+async function refreshUnread(){if(!currentUser||isGuest)return;const {count,error}=await supabase.from("dms").select("id",{count:"exact",head:true}).eq("recipient_id",currentUser.id).eq("is_read",false);if(!error){unread=count||0;updateBadge()}}
+function updateNotifBtn(){const b=$("notif-enable");if(!("Notification" in window)||!currentUser||isGuest){b.classList.add("hidden");return}const p=Notification.permission;b.classList.toggle("hidden",p==="granted");b.disabled=p==="denied";b.textContent=p==="denied"?"Device notifications are blocked in your browser settings":"Turn on device notifications"}
+$("notif-enable").onclick=async()=>{try{const r=await Notification.requestPermission();if(r==="granted")showToast("Device notifications are on.")}catch{}updateNotifBtn()};
+function deviceNotify(senderId,name,text){
+  if(!("Notification" in window)||Notification.permission!=="granted")return;
+  if(!document.hidden&&document.hasFocus())return;
+  try{const n=new Notification("New message from "+name,{body:text,tag:"dm-"+senderId});n.onclick=()=>{window.focus();openDM(senderId);n.close()}}catch{}
+}
+async function onIncomingDM(m){
+  const name=(await nameOf(m.sender_id))||"Someone";
+  const text=previewText(m.content,false);
+  if(dmIsOpen()&&dmPartner?.id===m.sender_id){appendDM(m);markThreadRead(m.sender_id);deviceNotify(m.sender_id,name,text);return}
+  unread++;updateBadge();
+  showToast("💬 "+name+": "+text);deviceNotify(m.sender_id,name,text);
+  if(openPop==="bell")renderBell();
+  if(dmIsOpen()){await loadConversations();renderDMList()}
+}
+async function renderBell(){
+  const box=$("bell-content");box.innerHTML="";updateNotifBtn();
+  const note=t=>{const d=document.createElement("div");d.className="pop-empty";d.textContent=t;box.append(d)};
+  if(!currentUser||isGuest||!myName){$("mark-read-btn").classList.add("hidden");note("Log in to get notified when someone sends you a DM.");return}
+  const {data,error}=await supabase.from("dms").select("id,sender_id,content,is_read,created_at").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
+  if(openPop!=="bell")return;
+  box.innerHTML="";
+  if(error){note("Couldn't load notifications.");return}
+  $("mark-read-btn").classList.toggle("hidden",!data.some(d=>!d.is_read));
+  if(!data.length){note("No notifications yet. You'll see new DMs here.");return}
+  await ensureNames(data.map(d=>d.sender_id));
+  data.forEach(d=>{const name=nameCache.get(d.sender_id)||"Someone";const row=document.createElement("button");row.className="notif"+(d.is_read?"":" unread");const av=avatarEl(d.sender_id,name);const info=document.createElement("div");info.className="notif-info";const nm=document.createElement("div");nm.className="notif-name";const s=document.createElement("span");s.textContent=name;const t=document.createElement("span");t.className="notif-time";t.textContent=fmtTime(d.created_at);nm.append(s,t);const tx=document.createElement("div");tx.className="notif-text";tx.textContent=previewText(d.content,false);info.append(nm,tx);row.append(av,info);if(!d.is_read){const dot=document.createElement("span");dot.className="unread-dot";row.append(dot)}row.onclick=()=>{closePops();openDM(d.sender_id)};box.append(row)});
+}
+$("mark-read-btn").onclick=async()=>{await supabase.from("dms").update({is_read:true}).eq("recipient_id",currentUser.id).eq("is_read",false);unread=0;updateBadge();renderBell();if(dmIsOpen()){await loadConversations();renderDMList()}};
+
+function dmIsOpen(){return !$("dm-modal").classList.contains("hidden")}
+function updateDMStatus(){const s=$("dm-status");if(!dmPartner){s.textContent="";return}const on=!!onlineState[dmPartner.id];s.textContent=on?"● online":"offline";s.classList.toggle("online",on)}
+function showDMEmpty(){dmPartner=null;$("dm-modal").classList.remove("thread-open");$("dm-title").textContent="Direct messages";updateDMStatus();$("dm-form").classList.add("hidden");const b=$("dm-messages");b.innerHTML="";const e=document.createElement("div");e.className="empty-chat";e.innerHTML='<div class="empty-icon">💬</div><h2>Direct messages</h2><p>Pick someone from the list, or search for a username.</p>';b.append(e)}
+function closeDM(){$("dm-modal").classList.add("hidden");dmPartner=null}
+document.querySelectorAll(".dm-close").forEach(b=>b.onclick=closeDM);
+$("dm-modal").addEventListener("pointerdown",e=>{if(e.target===$("dm-modal"))closeDM()});
+$("dm-back").onclick=()=>{showDMEmpty();renderDMList()};
+async function openDM(partnerId){
+  if(!currentUser||isGuest||!myName){showToast("Log in to send direct messages.");openPopover("login");return}
+  closePops();
+  $("dm-modal").classList.remove("hidden");$("dm-search").value="";searchActive=false;
+  showDMEmpty();
+  await loadConversations();renderDMList();
+  if(partnerId)await openThread(partnerId);
+}
+async function loadConversations(){
+  const me=currentUser.id;
+  const {data,error}=await supabase.from("dms").select("id,sender_id,recipient_id,content,is_read,created_at").or("sender_id.eq."+me+",recipient_id.eq."+me).order("created_at",{ascending:false}).limit(300);
+  if(error){showToast("Couldn't load DMs: "+dmErr(error));return}
+  convMap=new Map();
+  for(const m of data){const pid=m.sender_id===me?m.recipient_id:m.sender_id;if(!convMap.has(pid))convMap.set(pid,{id:pid,last:m,unread:0});if(m.recipient_id===me&&!m.is_read)convMap.get(pid).unread++}
+  await ensureNames([...convMap.keys()]);
+}
+function dmRow(r,subtitle){
+  const me=currentUser.id,row=document.createElement("button");row.type="button";row.className="dm-row"+(dmPartner?.id===r.id?" active":"");
+  const av=avatarEl(r.id,r.name);if(r.online){const d=document.createElement("span");d.className="dot";av.append(d)}
+  const info=document.createElement("div");info.className="dm-row-info";const nm=document.createElement("div");nm.className="dm-row-name";nm.textContent=r.name;const sub=document.createElement("div");sub.className="dm-row-sub";sub.textContent=subtitle??(r.conv?previewText(r.conv.last.content,r.conv.last.sender_id===me):"Online now");info.append(nm,sub);row.append(av,info);
+  if(r.conv?.unread){const c=document.createElement("span");c.className="count";c.textContent=r.conv.unread>99?"99+":r.conv.unread;row.append(c)}
+  row.onclick=async()=>{$("dm-search").value="";searchActive=false;await openThread(r.id,r.name);renderDMList()};
+  return row;
+}
+function renderDMList(){
+  if(searchActive)return;
+  const box=$("dm-list"),me=currentUser.id;box.innerHTML="";
+  const ids=new Set(convMap.keys());Object.keys(onlineState).forEach(id=>{if(id!==me)ids.add(id)});
+  const rows=[...ids].map(id=>({id,name:nameCache.get(id)||"Unknown",online:!!onlineState[id],conv:convMap.get(id)}));
+  rows.sort((a,b)=>((b.conv?.unread>0)-(a.conv?.unread>0))||(b.online-a.online)||(new Date(b.conv?.last.created_at||0)-new Date(a.conv?.last.created_at||0)));
+  if(!rows.length){const e=document.createElement("div");e.className="pop-empty";e.textContent="No one to message yet. Search for a username above, or wait for someone to come online.";box.append(e);return}
+  rows.forEach(r=>box.append(dmRow(r)));
+}
+$("dm-search").oninput=()=>{clearTimeout(searchTimer);const q=$("dm-search").value.trim();if(!q){searchActive=false;renderDMList();return}searchTimer=setTimeout(()=>runSearch(q),250)};
+async function runSearch(q){
+  const safe=q.replace(/[^A-Za-z0-9_-]/g,"").replace(/_/g,"\\_");
+  if(!safe)return;
+  searchActive=true;
+  const {data,error}=await supabase.from("profiles").select("id,username").ilike("username","%"+safe+"%").neq("id",currentUser.id).limit(20);
+  if($("dm-search").value.trim()!==q)return;
+  const box=$("dm-list");box.innerHTML="";
+  if(error||!data.length){const e=document.createElement("div");e.className="pop-empty";e.textContent=error?"Search failed.":"No users found.";box.append(e);return}
+  await ensureProfiles(data.map(p=>p.id));data.forEach(p=>{nameCache.set(p.id,p.username);box.append(dmRow({id:p.id,name:p.username,online:!!onlineState[p.id],conv:convMap.get(p.id)},convMap.has(p.id)?undefined:"Start a conversation"))});
+}
+function appendDM(m){const b=$("dm-messages");b.querySelector(".empty-chat")?.remove();const mine=m.sender_id===currentUser.id;b.append(buildMessage(mine?"You":(dmPartner?.name||"Them"),m.content,mine,m.sender_id));b.scrollTop=b.scrollHeight}
+async function openThread(id,hint){
+  if(id===currentUser.id)return;
+  const name=hint||await nameOf(id);
+  if(!name){showToast("That person is a guest, so you can't message them.");return}
+  dmPartner={id,name};$("dm-modal").classList.add("thread-open");$("dm-title").textContent=name;updateDMStatus();
+  const b=$("dm-messages");b.innerHTML="";$("dm-form").classList.remove("hidden");
+  const me=currentUser.id;
+  const {data,error}=await supabase.from("dms").select("*").or("and(sender_id.eq."+me+",recipient_id.eq."+id+"),and(sender_id.eq."+id+",recipient_id.eq."+me+")").order("created_at").limit(300);
+  if(dmPartner?.id!==id)return;
+  if(error){showToast("Couldn't load this chat: "+dmErr(error));return}
+  if(!data.length){const e=document.createElement("div");e.className="empty-chat";e.innerHTML='<div class="empty-icon">👋</div><h2></h2><p>Say hi. **Bold**, *italic* and GIF links work here too.</p>';e.querySelector("h2").textContent="Chat with "+name;b.append(e)}
+  else data.forEach(appendDM);
+  b.scrollTop=b.scrollHeight;
+  $("dm-input").focus();
+  await markThreadRead(id);renderDMList();
+}
+async function markThreadRead(id){
+  const {error}=await supabase.from("dms").update({is_read:true}).eq("recipient_id",currentUser.id).eq("sender_id",id).eq("is_read",false);
+  if(!error){const c=convMap.get(id);if(c)c.unread=0;refreshUnread()}
+}
+$("dm-form").onsubmit=async e=>{
+  e.preventDefault();if(!dmPartner)return;
+  const content=$("dm-input").value.trim();if(!content)return;
+  $("dm-input").value="";
+  const {data,error}=await supabase.from("dms").insert({sender_id:currentUser.id,recipient_id:dmPartner.id,content}).select().single();
+  if(error){showToast("Couldn't send: "+dmErr(error));$("dm-input").value=content;return}
+  appendDM(data);convMap.set(dmPartner.id,{id:dmPartner.id,last:data,unread:0});renderDMList();
+};
+
+/* ---------- settings & profile cards ---------- */
+function setMsg(id,text,ok){const el=$(id);el.textContent=text||"";el.classList.toggle("ok",!!ok)}
+function profErr(e){const m=e?.message||"Something went wrong.";return /column|schema cache|policy|permission/i.test(m)?"Profile settings aren't set up in Supabase yet. Run the SQL script.":m}
+function showSection(sec){document.querySelectorAll(".snav").forEach(b=>b.classList.toggle("active",b.dataset.sec===sec));$("sec-profile").classList.toggle("hidden",sec!=="profile");$("sec-room").classList.toggle("hidden",sec!=="room")}
+document.querySelectorAll(".snav").forEach(b=>b.onclick=()=>showSection(b.dataset.sec));
+function updateBioCount(){$("bio-count").textContent=$("set-bio").value.length+"/200"}
+$("set-bio").oninput=updateBioCount;
+function paintSettingsAvatar(){const box=$("set-avatar-box");box.innerHTML="";box.append(avatarEl(currentUser.id,myName,"lg"))}
+async function fillSettings(){
+  const reg=!!(currentUser&&!isGuest&&myName);
+  $("prof-guest-note").classList.toggle("hidden",reg);$("prof-forms").classList.toggle("hidden",!reg);
+  ["msg-avatar","msg-bio","msg-username","msg-password","msg-display"].forEach(i=>setMsg(i,""));
+  const inRoom=!!currentRoom;
+  $("room-set-note").classList.toggle("hidden",inRoom);$("room-set-form").classList.toggle("hidden",!inRoom);
+  if(inRoom)$("set-display").value=currentName.replace(/ \(Guest\)$/i,"");
+  if(reg){
+    paintSettingsAvatar();$("set-username").value=myName;$("set-pass-cur").value="";$("set-pass-new").value="";
+    await ensureProfiles([currentUser.id],true);
+    const p=profCache.get(currentUser.id)||{};
+    $("set-bio").value=p.bio||"";updateBioCount();paintSettingsAvatar();
+  }
+}
+async function openSettings(sec){closePops();$("settings-modal").classList.remove("hidden");showSection(sec||(currentRoom?"room":"profile"));await fillSettings()}
+function closeSettings(){$("settings-modal").classList.add("hidden")}
+$("settings-btn").onclick=()=>openSettings();
+$("settings-login-btn").onclick=()=>{closeSettings();openPopover("login")};
+document.querySelector(".settings-close").onclick=closeSettings;
+$("settings-modal").addEventListener("pointerdown",e=>{if(e.target===$("settings-modal"))closeSettings()});
+
+async function saveProfile(fields){
+  const {data,error}=await supabase.from("profiles").update(fields).eq("id",currentUser.id).select("id");
+  if(error)throw error;
+  if(!data?.length)throw Error("Couldn't save. Profile settings aren't set up in Supabase yet. Run the SQL script.");
+  const p=profCache.get(currentUser.id)||{username:myName,bio:"",avatar_url:""};
+  profCache.set(currentUser.id,{...p,...fields});refreshAvatars(currentUser.id);
+}
+async function makeAvatar(file){
+  if(!file.type.startsWith("image/"))throw Error("Pick an image file.");
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    const S=128,c=document.createElement("canvas");c.width=c.height=S;
+    const s=Math.min(img.naturalWidth,img.naturalHeight),ctx=c.getContext("2d");
+    ctx.drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,S,S);
+    return c.toDataURL("image/jpeg",.85);
+  }catch{throw Error("Couldn't read that image. Try a JPG or PNG.")}
+  finally{URL.revokeObjectURL(url)}
+}
+$("set-avatar-btn").onclick=()=>$("set-avatar-file").click();
+$("set-avatar-file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;setMsg("msg-avatar","Uploading…",true);try{await saveProfile({avatar_url:await makeAvatar(f)});setMsg("msg-avatar","Picture updated.",true)}catch(err){setMsg("msg-avatar",profErr(err))}};
+$("set-avatar-remove").onclick=async()=>{try{await saveProfile({avatar_url:""});setMsg("msg-avatar","Picture removed.",true)}catch(err){setMsg("msg-avatar",profErr(err))}};
+$("save-bio").onclick=async()=>{try{await saveProfile({bio:$("set-bio").value.trim()});setMsg("msg-bio","Bio saved.",true)}catch(err){setMsg("msg-bio",profErr(err))}};
+$("save-username").onclick=async()=>{
+  const u=$("set-username").value.trim();setMsg("msg-username","");
+  const bad=usernameProblem(u);if(bad)return setMsg("msg-username",bad);
+  if(u===myName)return setMsg("msg-username","That's already your username.");
+  try{
+    if(u.toLowerCase()!==myName.toLowerCase()){const {data:free,error:ce}=await supabase.rpc("username_available",{name:u});if(!ce&&free===false)return setMsg("msg-username","That username is already taken.")}
+    const {data,error}=await supabase.from("profiles").update({username:u}).eq("id",currentUser.id).select("id");
+    if(error)throw error.code==="23505"?Error("That username is already taken."):error;
+    if(!data?.length)throw Error("Couldn't save. Run the SQL script in Supabase first.");
+    myName=u;nameCache.set(currentUser.id,u);profCache.set(currentUser.id,{...(profCache.get(currentUser.id)||{bio:"",avatar_url:""}),username:u});
+    updateAccountUI();$("account-label").textContent="Signed in as "+u;$("account-name").textContent=u;
+    if(presenceChannel)presenceChannel.track({username:u});
+    if(currentRoom)loadMembers();
+    setMsg("msg-username","Username changed. Use it to log in from now on.",true);
+  }catch(err){setMsg("msg-username",profErr(err))}
+};
+$("save-password").onclick=async()=>{
+  const cur=$("set-pass-cur").value,np=$("set-pass-new").value;setMsg("msg-password","");
+  if(!cur)return setMsg("msg-password","Enter your current password.");
+  if(np.length<6)return setMsg("msg-password","New password must be at least 6 characters.");
+  busyAuth=true;
+  try{
+    const {error:e1}=await supabase.auth.signInWithPassword({email:currentUser.email,password:cur});
+    if(e1)throw Error("Your current password is wrong.");
+    const {error}=await supabase.auth.updateUser({password:np});
+    if(error)throw error;
+    $("set-pass-cur").value="";$("set-pass-new").value="";setMsg("msg-password","Password changed.",true);
+  }catch(err){setMsg("msg-password",err.message)}
+  finally{busyAuth=false}
+};
+$("save-display").onclick=async()=>{
+  if(!currentRoom)return;let n=$("set-display").value.trim();
+  if(!n)return setMsg("msg-display","Enter a display name.");
+  if(isGuest&&!/\(Guest\)$/i.test(n))n+=" (Guest)";
+  currentName=n;
+  await supabase.from("members").upsert({room_id:currentRoom.id,session_id:identity(),display_name:n},{onConflict:"room_id,session_id"});
+  setMsg("msg-display","Saved. New messages will use this name.",true);
+};
+
+let profUid=null;
+function closeProfile(){$("profile-modal").classList.add("hidden");profUid=null}
+document.querySelector(".pc-close").onclick=closeProfile;
+$("profile-modal").addEventListener("pointerdown",e=>{if(e.target===$("profile-modal"))closeProfile()});
+function renderProfile(uid,hint,loading){
+  profUid=uid;
+  const p=profCache.get(uid),isMe=uid===currentUser?.id,box=$("pc-body"),acts=$("pc-actions");
+  box.innerHTML="";acts.innerHTML="";
+  const name=p?.username||nameCache.get(uid)||hint||"Unknown";
+  const h=document.createElement("div");h.className="pc-name";h.textContent=name;
+  const sub=document.createElement("div");sub.className="pc-sub";
+  box.append(avatarEl(uid,name,"xl"),h,sub);
+  if(p===undefined&&loading){sub.textContent="Loading…";return}
+  if(p===null){sub.textContent="Guest";const b=document.createElement("div");b.className="pc-bio none";b.textContent="Guests don't have profiles.";box.append(b);return}
+  const on=isMe||!!onlineState[uid];sub.textContent=on?"● online":"offline";sub.classList.toggle("online",on);
+  const bio=document.createElement("div");bio.className="pc-bio"+(p.bio?"":" none");bio.textContent=p.bio||"No bio yet.";box.append(bio);
+  const reg=!!(currentUser&&!isGuest&&myName);
+  const b=document.createElement("button");b.className="primary-btn";
+  if(isMe&&reg){b.textContent="Edit profile";b.onclick=()=>{closeProfile();openSettings("profile")};acts.append(b)}
+  else if(!isMe){b.textContent="💬 Message";b.onclick=()=>{closeProfile();openDM(uid)};acts.append(b)}
+}
+async function openProfile(uid,hint){
+  $("profile-modal").classList.remove("hidden");
+  renderProfile(uid,hint,true);
+  await ensureProfiles([uid],true);
+  if(profUid===uid)renderProfile(uid,hint,false);
+}
+</script>
+</body></html>
