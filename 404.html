@@ -87,7 +87,8 @@
 <script>
 (async () => {
     const currentUrl = new URL(window.location.href);
-    const indexUrl = new URL('index.html', currentUrl);
+    const parentUrl = new URL('../', currentUrl);
+    const indexUrl = new URL('index.html', parentUrl);
 
     try {
         const response = await fetch(indexUrl, {
