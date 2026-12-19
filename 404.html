@@ -86,8 +86,8 @@
     </div>
 <script>
 (async () => {
-    const path = window.location.pathname;
-    const indexUrl = path.replace(/\/?$/, '/') + 'index.html';
+    const currentUrl = new URL(window.location.href);
+    const indexUrl = new URL('index.html', currentUrl);
 
     try {
         const response = await fetch(indexUrl, {
